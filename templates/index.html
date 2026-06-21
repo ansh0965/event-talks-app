@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BigQuery Release Pulse | Developer Dashboard</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Google Material Symbols -->
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+    <link rel="icon" type="image/png" href="https://www.gstatic.com/images/branding/product/1x/bigquery_64dp.png">
+</head>
+<body>
+    <!-- Background Elements -->
+    <div class="bg-glow bg-glow-1"></div>
+    <div class="bg-glow bg-glow-2"></div>
+
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="brand">
+                <img src="https://www.gstatic.com/images/branding/product/1x/bigquery_64dp.png" alt="BigQuery Logo" class="brand-logo">
+                <div class="brand-text">
+                    <h1>BQ Pulse</h1>
+                    <p>Release Notes Hub</p>
+                </div>
+            </div>
+
+            <div class="sidebar-section">
+                <h2>Search & Filter</h2>
+                <div class="search-box">
+                    <span class="material-symbols-outlined search-icon">search</span>
+                    <input type="text" id="searchInput" placeholder="Search release notes...">
+                    <button id="clearSearch" class="clear-btn" style="display: none;">
+                        <span class="material-symbols-outlined">close</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="sidebar-section">
+                <h2>Categories</h2>
+                <div class="category-list" id="categoryFilters">
+                    <button class="category-btn active" data-category="all">
+                        <span class="badge badge-all">All</span>
+                        <span class="category-name">All Updates</span>
+                        <span class="count" id="count-all">0</span>
+                    </button>
+                    <button class="category-btn" data-category="Feature">
+                        <span class="badge badge-feature">Feature</span>
+                        <span class="category-name">Features</span>
+                        <span class="count" id="count-feature">0</span>
+                    </button>
+                    <button class="category-btn" data-category="Announcement">
+                        <span class="badge badge-announcement">Announcement</span>
+                        <span class="category-name">Announcements</span>
+                        <span class="count" id="count-announcement">0</span>
+                    </button>
+                    <button class="category-btn" data-category="Change">
+                        <span class="badge badge-change">Change</span>
+                        <span class="category-name">Changes</span>
+                        <span class="count" id="count-change">0</span>
+                    </button>
+                    <button class="category-btn" data-category="Issue">
+                        <span class="badge badge-issue">Issue</span>
+                        <span class="category-name">Issues</span>
+                        <span class="count" id="count-issue">0</span>
+                    </button>
+                    <button class="category-btn" data-category="Breaking">
+                        <span class="badge badge-breaking">Breaking</span>
+                        <span class="category-name">Breaking</span>
+                        <span class="count" id="count-breaking">0</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="sidebar-section selected-tweets-section" id="tweetQueuePanel">
+                <div class="section-header-row">
+                    <h2>Tweet Drawer</h2>
+                    <span class="selected-badge" id="selectedCount">0 selected</span>
+                </div>
+                <p class="section-description">Select updates using the checkbox on cards to compose a batch tweet.</p>
+                <button class="action-btn primary-btn w-100" id="composeBatchTweetBtn" disabled>
+                    <span class="material-symbols-outlined">rate_review</span>
+                    <span>Compose Tweet</span>
+                </button>
+            </div>
+
+            <div class="sidebar-footer">
+                <div class="cache-status">
+                    <span class="material-symbols-outlined">schedule</span>
+                    <div>
+                        <p class="cache-label">Last Checked</p>
+                        <p class="cache-time" id="lastUpdatedTime">Never</p>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <header class="header">
+                <div class="header-info">
+                    <h2 class="page-title">BigQuery Release Notes</h2>
+                    <p class="page-subtitle" id="statsSubtitle">Loading release timeline...</p>
+                </div>
+                <div class="header-actions">
+                    <button class="action-btn secondary-btn" id="refreshBtn" title="Refresh Release Notes">
+                        <span class="material-symbols-outlined spinner-icon" id="refreshSpinner">refresh</span>
+                        <span id="refreshBtnText">Refresh Feed</span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Active Filters Banner -->
+            <div class="filters-banner" id="filtersBanner" style="display: none;">
+                <span class="filter-text" id="filterText">Showing filtered updates</span>
+                <button class="clear-filters-link" id="clearFiltersBtn">Clear all filters</button>
+            </div>
+
+            <!-- News Feed Content -->
+            <div class="timeline-container">
+                <!-- Stale data notification -->
+                <div class="alert alert-warning" id="staleAlert" style="display: none;">
+                    <span class="material-symbols-outlined">warning</span>
+                    <span class="alert-text">Unable to fetch live feed. Showing cached release notes.</span>
+                </div>
+
+                <!-- Feed Loading Skeleton -->
+                <div class="timeline-skeleton" id="feedSkeleton">
+                    <div class="skeleton-date-group">
+                        <div class="skeleton-date"></div>
+                        <div class="skeleton-card"></div>
+                        <div class="skeleton-card"></div>
+                    </div>
+                    <div class="skeleton-date-group">
+                        <div class="skeleton-date"></div>
+                        <div class="skeleton-card"></div>
+                    </div>
+                </div>
+
+                <!-- Empty State -->
+                <div class="empty-state" id="emptyState" style="display: none;">
+                    <span class="material-symbols-outlined empty-icon">feed</span>
+                    <h3>No Release Notes Found</h3>
+                    <p>We couldn't find any release notes matching your search or filters. Try adjusting your filter parameters.</p>
+                    <button class="action-btn primary-btn" id="resetSearchFiltersBtn">Reset Filters</button>
+                </div>
+
+                <!-- Dynamic Release Timeline -->
+                <div class="timeline" id="releaseTimeline">
+                    <!-- Items inserted by JavaScript -->
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Tweet Composer Modal -->
+    <div class="modal-overlay" id="tweetModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title-row">
+                    <span class="material-symbols-outlined modal-icon">share</span>
+                    <h3>Compose Tweet</h3>
+                </div>
+                <button class="close-btn" id="closeModalBtn">
+                    <span class="material-symbols-outlined">close</span>
+                </button>
+            </div>
+            
+            <div class="modal-body">
+                <div class="composer-container">
+                    <textarea id="tweetTextarea" placeholder="What's happening?"></textarea>
+                    
+                    <!-- Preset Templates -->
+                    <div class="template-selector">
+                        <span class="label">Templates:</span>
+                        <div class="template-tags">
+                            <button class="template-tag active" data-template="pro">💼 Professional</button>
+                            <button class="template-tag" data-template="excited">🚀 Excited</button>
+                            <button class="template-tag" data-template="short">⚡ Quick Summary</button>
+                        </div>
+                    </div>
+                    
+                    <!-- Progress Bar / Character Count -->
+                    <div class="composer-footer">
+                        <div class="char-counter-container">
+                            <svg class="progress-ring" width="36" height="36">
+                                <circle class="progress-ring__circle-bg" stroke="#1f293d" stroke-width="3" fill="transparent" r="14" cx="18" cy="18"/>
+                                <circle class="progress-ring__circle" id="charProgress" stroke="#3b82f6" stroke-width="3" fill="transparent" r="14" cx="18" cy="18"/>
+                            </svg>
+                            <span class="char-count" id="charCounter">280</span>
+                        </div>
+                        <span class="char-warning-text" id="charWarning" style="display: none;">Exceeds Twitter's 280 characters limit</span>
+                    </div>
+                </div>
+
+                <!-- Source items details list inside modal -->
+                <div class="modal-source-info">
+                    <h4>Included Update:</h4>
+                    <div class="source-items-preview" id="sourceItemsPreview">
+                        <!-- Filled by JS -->
+                    </div>
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <button class="action-btn secondary-btn" id="copyTweetBtn">
+                    <span class="material-symbols-outlined">content_copy</span>
+                    <span>Copy Text</span>
+                </button>
+                <button class="action-btn tweet-submit-btn" id="postTweetBtn">
+                    <svg viewBox="0 0 24 24" class="x-logo-svg" width="16" height="16">
+                        <path fill="currentColor" d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+                    </svg>
+                    <span>Post to X (Twitter)</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notification Toast -->
+    <div class="toast-container" id="toastContainer">
+        <!-- Toast dynamically created by JS -->
+    </div>
+
+    <!-- Custom JS -->
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
